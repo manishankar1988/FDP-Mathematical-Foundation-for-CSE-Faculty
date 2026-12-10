@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>FDP Certificates</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Great+Vibes&family=IBM+Plex+Sans:wght@400;500;600;700&family=Playfair+Display:ital,wght@0,600;0,700;1,500&display=swap">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600;700&family=Playfair+Display:ital,wght@0,600;0,700;1,500&display=swap">
 <script defer src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
 <style>
 :root{--bg:#f3f5f4;--surface:#fff;--ink:#13201e;--muted:#58645f;--line:#d3dbd8;--accent:#0d6b5c;--accent-ink:#fff;--bad:#b4372b}
@@ -177,14 +177,14 @@ useType("participant");
 
 /* ===================== DRAWING ===================== */
 const W = 2480, H = 1754, NAVY = "#2b2f83", MAGENTA = "#a3128a", GOLD = "#b8860b", TEAL = "#0b7f93", INK = "#222632", GREY = "#565b68";
-const SANS = '"IBM Plex Sans", "Segoe UI", sans-serif', SERIF = '"Playfair Display", Georgia, serif', SCRIPT = '"Great Vibes", "Segoe Script", cursive';
+const SANS = '"IBM Plex Sans", "Segoe UI", sans-serif', SERIF = '"Playfair Display", Georgia, serif', NAMEFONT = '"Times New Roman", Times, serif';
 const img = src => new Promise((res, rej) => { const i = new Image(); i.onload = () => res(i); i.onerror = rej; i.src = src; });
 let assets = null;
 async function loadAssets(){
   if(assets) return assets;
   const [aces, sahrdaya] = await Promise.all([img(LOGOS.aces), img(LOGOS.sahrdaya)]);
   if(document.fonts){
-    try{ await Promise.race([Promise.all(['100px "Great Vibes"', '700 80px "Playfair Display"', 'italic 500 50px "Playfair Display"', '400 40px "IBM Plex Sans"', '700 40px "IBM Plex Sans"'].map(f => document.fonts.load(f))), new Promise(r => setTimeout(r, 4000))]); }catch(e){}
+    try{ await Promise.race([Promise.all(['700 80px "Playfair Display"', 'italic 500 50px "Playfair Display"', '400 40px "IBM Plex Sans"', '700 40px "IBM Plex Sans"'].map(f => document.fonts.load(f))), new Promise(r => setTimeout(r, 4000))]); }catch(e){}
   }
   return (assets = { aces, sahrdaya });
 }
@@ -224,7 +224,7 @@ function draw(canvas, entry, number){
   line(c, text.heading, 645, 90, `700 # ${SERIF}`, NAVY);
   c.fillStyle = GOLD; c.fillRect(W / 2 - 170, 678, 340, 6);
   line(c, text.intro, 765, 50, `italic 500 # ${SERIF}`, GREY);
-  const nw = line(c, who.name, 910, 128, `400 # ${SCRIPT}`, MAGENTA, 1850);
+  const nw = line(c, who.name.toUpperCase(), 912, 96, `700 # ${NAMEFONT}`, MAGENTA, 1850);
   const rule = Math.max(900, Math.min(1900, nw + 160));
   c.fillStyle = "#c9ccd6"; c.fillRect(W / 2 - rule / 2, 962, rule, 3);
   const grad = c.createLinearGradient(400, 0, W - 400, 0); grad.addColorStop(0, NAVY); grad.addColorStop(1, MAGENTA);
