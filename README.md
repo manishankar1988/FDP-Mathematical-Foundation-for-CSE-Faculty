@@ -10,6 +10,7 @@ Sahrdaya College of Engineering and Technology (16–30 November 2026).
 | `course/` | Full 12-day Mathematics Prerequisite Programme | `.../course/` |
 | `quiz/` | Quiz Hall: coordinator-set, full-screen quizzes | `.../quiz/` |
 | `live/` | Live Game: Kahoot-style questions released by the coordinator during a session | `.../live/` |
+| `certificate/` | Participation certificates: the coordinator signs in with `ADMIN_KEY`, picks participants and downloads PDFs | `.../certificate/` |
 | `shared/` | Code used by `course/` and `linear-algebra/` (coordinator content manager). Upload it with the site | — |
 | `apps-script/` | Google Sheets backends (not part of the website; paste into Apps Script) | — |
 

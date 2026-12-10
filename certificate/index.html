@@ -1,0 +1,354 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>FDP Certificates</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Great+Vibes&family=IBM+Plex+Sans:wght@400;500;600;700&family=Playfair+Display:ital,wght@0,600;0,700;1,500&display=swap">
+<script defer src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+<style>
+:root{--bg:#f3f5f4;--surface:#fff;--ink:#13201e;--muted:#58645f;--line:#d3dbd8;--accent:#0d6b5c;--accent-ink:#fff;--bad:#b4372b}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.5 "IBM Plex Sans",system-ui,"Segoe UI",sans-serif}
+[hidden]{display:none!important}
+a{color:var(--accent)}
+button,input,textarea{font:inherit;color:inherit}
+header{background:var(--surface);border-bottom:1px solid var(--line);padding:12px 16px;display:flex;gap:12px;align-items:center;flex-wrap:wrap}
+header b{font-size:16px}
+main{max-width:1280px;margin:0 auto;padding:20px 16px 60px}
+.panel{background:var(--surface);border:1px solid var(--line);border-radius:12px;padding:16px;display:flex;flex-direction:column;gap:12px;min-width:0}
+.panel h2{margin:0;font-size:17px}
+.btn{border:1px solid var(--line);background:var(--surface);border-radius:8px;padding:8px 14px;cursor:pointer;font-weight:500}
+.btn:hover{border-color:var(--accent)}
+.btn.primary{background:var(--accent);border-color:var(--accent);color:var(--accent-ink)}
+.btn.small{padding:4px 10px;font-size:13px}
+.btn[disabled]{opacity:.5;cursor:not-allowed}
+.row{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+.field{display:flex;flex-direction:column;gap:4px}
+.field label{font-size:12.5px;font-weight:600}
+input[type=text],input[type=password],textarea{width:100%;padding:8px 10px;border:1px solid var(--line);border-radius:8px;background:var(--bg)}
+.grid2{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.layout{display:grid;grid-template-columns:340px minmax(0,1fr);gap:16px;align-items:start}
+.people{max-height:420px;overflow:auto;border:1px solid var(--line);border-radius:8px}
+.person{display:flex;gap:10px;align-items:center;padding:7px 10px;border-bottom:1px solid var(--line);cursor:pointer}
+.person:last-child{border-bottom:0}
+.person.current{background:#d8ebe6}
+.person small{display:block;color:var(--muted);font-size:12px}
+.tabs{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:16px}
+.tabs .btn[aria-pressed="true"]{background:var(--accent);border-color:var(--accent);color:var(--accent-ink)}
+.person span{flex:1;min-width:0;overflow-wrap:anywhere}
+.person input{accent-color:var(--accent);width:16px;height:16px}
+canvas{width:100%;height:auto;border:1px solid var(--line);background:#fff;border-radius:6px;display:block}
+.err{color:var(--bad);font-size:13.5px;min-height:1em}
+.muted{color:var(--muted);font-size:13px}
+details summary{cursor:pointer;font-weight:600}
+details[open] summary{margin-bottom:10px}
+details .field{margin-bottom:10px}
+@media (max-width:860px){.layout{grid-template-columns:1fr}.grid2{grid-template-columns:1fr}}
+</style>
+</head>
+<body>
+<header><b>FDP Certificates</b><span class="muted">Reinforcing Mathematical Foundations for Computer Science</span><span style="flex:1"></span><a href="../">Home</a></header>
+<main>
+  <form class="panel" id="login" style="max-width:420px;margin:0 auto" novalidate>
+    <h2>Coordinator sign-in</h2>
+    <p class="muted" style="margin:0">Enter the coordinator key (the ADMIN_KEY set in the Apps Script).</p>
+    <div class="field"><label for="key">Coordinator key</label><input type="password" id="key" autocomplete="off"></div>
+    <div class="err" id="loginErr"></div>
+    <button class="btn primary" type="submit" id="loginBtn">Sign in</button>
+  </form>
+
+  <div id="app" hidden>
+  <div class="tabs" role="group" aria-label="Certificate type">
+    <button class="btn" data-type="participant" aria-pressed="true">Participant certificates</button>
+    <button class="btn" data-type="resource" aria-pressed="false">Resource person certificates</button>
+    <button class="btn" data-type="coordinator" aria-pressed="false">Coordinator certificates</button>
+  </div>
+  <div class="layout">
+    <div style="display:flex;flex-direction:column;gap:16px;min-width:0">
+      <div class="panel">
+        <h2><span id="listName">Participants</span> (<span id="count">0</span> selected)</h2>
+        <div class="row"><button class="btn small" id="all">Select all</button><button class="btn small" id="none">Select none</button><button class="btn small" id="editBtn">Edit list</button></div>
+        <div id="editBox" hidden>
+          <div class="field"><label for="names" id="namesLabel">One name per line, spelled as it should print</label><textarea id="names" rows="12"></textarea></div>
+          <div class="row" style="margin-top:8px"><button class="btn primary small" id="saveNames">Save list</button><button class="btn small" id="resetNames">Restore original list</button></div>
+        </div>
+        <div class="people" id="people"></div>
+      </div>
+      <div class="panel">
+        <button class="btn primary" id="dlSelected">Download selected as one PDF</button>
+        <button class="btn" id="dlEach">Download selected as separate PDFs</button>
+        <button class="btn" id="dlOne">Download only the one in preview</button>
+        <div class="muted" id="status" aria-live="polite"></div>
+      </div>
+    </div>
+    <div style="display:flex;flex-direction:column;gap:16px;min-width:0">
+      <div class="panel"><h2>Preview</h2><canvas id="cv" width="2480" height="1754" role="img" aria-label="Certificate preview"></canvas><div class="muted">Click a name on the left to preview that certificate. A4 landscape.</div></div>
+      <div class="panel"><details><summary>Certificate wording and signatures</summary>
+        <div class="muted" style="margin-bottom:10px">Heading, wording and number prefix apply to the certificate type chosen above. Title, organiser, dates and signatures apply to all three.</div>
+        <div class="field"><label for="f_heading">Heading</label><input type="text" id="f_heading"></div>
+        <div class="field"><label for="f_intro">Line before the name</label><input type="text" id="f_intro"></div>
+        <div class="field"><label for="f_lead">Line after the name</label><input type="text" id="f_lead"></div>
+        <div class="field"><label for="f_prefix">Certificate number prefix (empty = no number)</label><input type="text" id="f_prefix"></div>
+        <div class="field"><label for="f_title">Programme title</label><input type="text" id="f_title"></div>
+        <div class="field"><label for="f_org">Organised by</label><input type="text" id="f_org"></div>
+        <div class="field"><label for="f_dates">Dates line</label><input type="text" id="f_dates"></div>
+        <div class="grid2">
+          <div class="field"><label for="f_s1n">Signatory 1 name</label><input type="text" id="f_s1n"></div><div class="field"><label for="f_s1r">Signatory 1 role</label><input type="text" id="f_s1r"></div>
+          <div class="field"><label for="f_s2n">Signatory 2 name</label><input type="text" id="f_s2n"></div><div class="field"><label for="f_s2r">Signatory 2 role</label><input type="text" id="f_s2r"></div>
+        </div>
+        <button class="btn small" id="resetText">Restore original wording</button>
+      </details></div>
+    </div>
+  </div>
+  </div>
+</main>
+
+<script src="logos.js"></script>
+<script>
+/* ===================== SETTINGS ===================== */
+const CONFIG = {
+  SCRIPT_URL: "https://script.google.com/macros/s/AKfycbzQ9LLHZ8_B2ODYU0b1lCA88TSzjbhwtFkggouiSZKX35V0oclWxzbcNUheCzIzhJpGXA/exec"
+};
+const PARTICIPANTS = [
+  "A A ASWATHY", "ANLY ANTONY M", "Anugraha K.R", "Anusree K", "Archana A B", "BHAGYASREE", "Dr. Anil Antony", "Elsa Raju.A",
+  "Geethu Wilson", "Jasmy", "Jyotsna E", "Kavitha S", "Livya George", "Megha K K", "Merin Michel", "Minnu Moothedan",
+  "Minnuja Shelly", "Nicy Johnson", "Nikhil Narayanan", "Rema MK", "Reshma B Nair", "Roshni R Menon", "Shyam Krishna K",
+  "Sonu", "Sreekala R", "Sruthy Sukumaran", "Suvarna V M", "UMA E S"
+];
+/* resource persons, from the FDP poster:  name | designation | session topic | date */
+const RESOURCE_PERSONS = [
+  "Dr. Krishnadas J | HoD In-charge, AI & ML, SCET | Linear Algebra Prerequisites | 16 and 17 November 2026",
+  "Ms. Anly Antony | HoS, C Section, CSE, SCET | Linear Algebra Prerequisites | 16 and 17 November 2026",
+  "Dr. Manishankar S | Associate Dean, CSE, SCET | Mathematics for High-Performance Computing (HPC) | 18 November 2026",
+  "Dr. Sreeraj R | HoD, CSE, SCET | Set Theory, Logic and Proof | 19 November 2026",
+  "Dr. Ramkumar S | Professor and Principal, SCET | Mathematics for Image Processing | 20 November 2026",
+  "Dr. Raju G | Dean, CSE, SCET | Mathematics for Image Processing | 20 November 2026",
+  "Dr. Rajesh Cherian Roy | Professor, CSE, Muthoot Institute of Technology and Science | Linear Algebra, Calculus, Probability, Statistics and Optimisation | 23 November 2026",
+  "Dr. Girish Balakrishnan | Associate Professor, CSE, Muthoot Institute of Technology and Science | Discrete Mathematics | 24 November 2026",
+  "Dr. Pisharody Harikrishnan Gopalakrishnan | Technical Superintendent, Electrical Engineering, IIT Palakkad | Mathematics for Data Structures and Algorithms | 25 November 2026",
+  "Dr. Vinith R | Assistant Professor (Sr. Gr.), Amrita Vishwa Vidyapeetham | Neural Networks and Deep Learning | 5 December 2026"
+];
+const COORDINATORS = ["Ms. Megha K K", "Ms. Suvarna V M"];
+
+/* wording shared by all certificates */
+const SHARED = {
+  title: "Reinforcing Mathematical Foundations for Computer Science",
+  org: "organised by the Department of Computer Science and Engineering, Sahrdaya College of Engineering and Technology (Autonomous), Kodakara",
+  dates: "from 16 November to 5 December 2026.",
+  s1n: "Dr. Manishankar S", s1r: "Associate Dean",
+  s2n: "Dr. Ramkumar S", s2r: "Principal"
+};
+/* the three certificate types */
+const TYPES = {
+  participant: { label:"Participants", list:PARTICIPANTS, file:"FDP-Certificate",
+    heading:"CERTIFICATE OF PARTICIPATION", intro:"This is to certify that",
+    lead:"has participated in the Two Week Faculty Development Programme on", prefix:"SCET/CSE/FDP/2026/" },
+  resource: { label:"Resource persons", list:RESOURCE_PERSONS, file:"FDP-Resource-Person",
+    heading:"CERTIFICATE OF APPRECIATION", intro:"This certificate is presented to",
+    lead:"in recognition of service as a Resource Person, delivering a session on", prefix:"SCET/CSE/FDP/2026/RP/" },
+  coordinator: { label:"Coordinators", list:COORDINATORS, file:"FDP-Coordinator",
+    heading:"CERTIFICATE OF APPRECIATION", intro:"This certificate is presented to",
+    lead:"for dedicated service as a Coordinator of the Two Week Faculty Development Programme on", prefix:"SCET/CSE/FDP/2026/CO/" }
+};
+const OWN = ["heading", "intro", "lead", "prefix"];
+
+const $ = s => document.querySelector(s);
+const read = (k, d) => { try{ const v = localStorage.getItem(k); return v ? JSON.parse(v) : d; }catch(e){ return d; } };
+const write = (k, v) => { try{ localStorage.setItem(k, JSON.stringify(v)); }catch(e){} };
+let type = "participant";
+let shared = Object.assign({}, SHARED, read("fc2:shared", {}));
+let names, text, selected, current;
+function useType(t){
+  type = t;
+  names = read("fc2:list:" + t, TYPES[t].list.slice());
+  const own = {}; OWN.forEach(k => own[k] = TYPES[t][k]);
+  text = Object.assign(own, read("fc2:text:" + t, {}), shared);
+  selected = new Set(names.map((_, i) => i));
+  current = 0;
+}
+/* a list entry is just a name, or "name | designation | topic | date" for resource persons */
+function person(entry){
+  const [name, role, topic, date] = String(entry || "").split("|").map(x => x.trim());
+  return { name:name || "", role:role || "", topic:topic || "", date:date || "" };
+}
+useType("participant");
+
+/* ===================== DRAWING ===================== */
+const W = 2480, H = 1754, NAVY = "#2b2f83", MAGENTA = "#a3128a", GOLD = "#b8860b", TEAL = "#0b7f93", INK = "#222632", GREY = "#565b68";
+const SANS = '"IBM Plex Sans", "Segoe UI", sans-serif', SERIF = '"Playfair Display", Georgia, serif', SCRIPT = '"Great Vibes", "Segoe Script", cursive';
+const img = src => new Promise((res, rej) => { const i = new Image(); i.onload = () => res(i); i.onerror = rej; i.src = src; });
+let assets = null;
+async function loadAssets(){
+  if(assets) return assets;
+  const [aces, sahrdaya] = await Promise.all([img(LOGOS.aces), img(LOGOS.sahrdaya)]);
+  if(document.fonts){
+    try{ await Promise.race([Promise.all(['100px "Great Vibes"', '700 80px "Playfair Display"', 'italic 500 50px "Playfair Display"', '400 40px "IBM Plex Sans"', '700 40px "IBM Plex Sans"'].map(f => document.fonts.load(f))), new Promise(r => setTimeout(r, 4000))]); }catch(e){}
+  }
+  return (assets = { aces, sahrdaya });
+}
+/* one line of centred text, shrunk until it fits */
+function line(c, str, y, size, font, color, maxW = 2080, x = W / 2){
+  let s = size;
+  do { c.font = font.replace("#", s + "px"); if(c.measureText(str).width <= maxW) break; s -= 2; } while(s > 18);
+  c.fillStyle = color; c.textAlign = "center"; c.textBaseline = "alphabetic"; c.fillText(str, x, y);
+  return c.measureText(str).width;
+}
+/* wraps a long sentence onto as many centred lines as it needs */
+function paragraph(c, str, y, size, lh, color, maxW){
+  c.font = `400 ${size}px ${SANS}`;
+  const words = str.split(/\s+/), lines = []; let cur = "";
+  words.forEach(w => { const t = cur ? cur + " " + w : w; if(c.measureText(t).width > maxW && cur){ lines.push(cur); cur = w; } else cur = t; });
+  if(cur) lines.push(cur);
+  c.fillStyle = color; c.textAlign = "center";
+  lines.forEach((l, i) => c.fillText(l, W / 2, y + i * lh));
+  return y + (lines.length - 1) * lh;
+}
+function draw(canvas, entry, number){
+  const c = canvas.getContext("2d"), { aces, sahrdaya } = assets, who = person(entry);
+  c.fillStyle = "#fff"; c.fillRect(0, 0, W, H);
+  // frame
+  c.strokeStyle = NAVY; c.lineWidth = 26; c.strokeRect(45, 45, W - 90, H - 90);
+  c.strokeStyle = GOLD; c.lineWidth = 5; c.strokeRect(84, 84, W - 168, H - 168);
+  [[84, 84, 1, 1], [W - 84, 84, -1, 1], [84, H - 84, 1, -1], [W - 84, H - 84, -1, -1]].forEach(([x, y, dx, dy]) => {
+    c.fillStyle = MAGENTA; c.beginPath(); c.moveTo(x, y); c.lineTo(x + 70 * dx, y); c.lineTo(x, y + 70 * dy); c.closePath(); c.fill();
+  });
+  // logos
+  const sh = 265, sw = sh * sahrdaya.width / sahrdaya.height;
+  c.drawImage(sahrdaya, 170, 150, sw, sh);
+  const ah = 245, aw = ah * aces.width / aces.height;
+  c.drawImage(aces, W - 170 - aw, 160, aw, ah);
+
+  line(c, "DEPARTMENT OF COMPUTER SCIENCE AND ENGINEERING", 520, 40, `600 # ${SANS}`, TEAL);
+  line(c, text.heading, 645, 90, `700 # ${SERIF}`, NAVY);
+  c.fillStyle = GOLD; c.fillRect(W / 2 - 170, 678, 340, 6);
+  line(c, text.intro, 765, 50, `italic 500 # ${SERIF}`, GREY);
+  const nw = line(c, who.name, 910, 128, `400 # ${SCRIPT}`, MAGENTA, 1850);
+  const rule = Math.max(900, Math.min(1900, nw + 160));
+  c.fillStyle = "#c9ccd6"; c.fillRect(W / 2 - rule / 2, 962, rule, 3);
+  const grad = c.createLinearGradient(400, 0, W - 400, 0); grad.addColorStop(0, NAVY); grad.addColorStop(1, MAGENTA);
+  if(type === "resource"){
+    if(who.role) line(c, who.role, 1012, 36, `500 # ${SANS}`, GREY, 1900);
+    line(c, text.lead, 1080, 44, `400 # ${SANS}`, INK);
+    line(c, who.topic || "(session topic)", 1160, 66, `700 # ${SANS}`, grad);
+    const on = who.date ? "on " + who.date + " " : "";
+    paragraph(c, `${on}in the Two Week Faculty Development Programme on “${text.title}”, ${text.org}.`, 1240, 40, 58, INK, 1900);
+  } else {
+    line(c, text.lead, 1030, 46, `400 # ${SANS}`, INK);
+    line(c, text.title, 1130, 76, `700 # ${SANS}`, grad);
+    const end = paragraph(c, text.org, 1213, 42, 60, INK, 1900);
+    line(c, text.dates, end + 64, 42, `400 # ${SANS}`, INK);
+  }
+  // signature lines (left blank to be signed)
+  const signers = [[text.s1n, text.s1r], [text.s2n, text.s2r]].filter(s => s[0].trim() || s[1].trim());
+  signers.forEach((s, i) => {
+    const x = signers.length === 1 ? W / 2 : 560 + i * (W - 1120);
+    c.fillStyle = INK; c.fillRect(x - 250, 1475, 500, 3);
+    line(c, s[0], 1528, 40, `700 # ${SANS}`, INK, 560, x);
+    line(c, s[1], 1575, 34, `400 # ${SANS}`, GREY, 560, x);
+  });
+  if(number) line(c, "Certificate No: " + number, 1645, 28, `400 # ${SANS}`, GREY);
+}
+const numberFor = i => text.prefix.trim() ? text.prefix.trim() + String(i + 1).padStart(3, "0") : "";
+async function preview(){
+  await loadAssets();
+  draw($("#cv"), names[current] || "Name", names.length ? numberFor(current) : "");
+}
+
+/* ===================== PDF ===================== */
+const fileName = n => TYPES[type].file + "-" + (person(n).name.replace(/[^\p{L}\p{N}]+/gu, "-").replace(/^-|-$/g, "") || "participant") + ".pdf";
+function newPdf(){ return new window.jspdf.jsPDF({ orientation:"landscape", unit:"mm", format:"a4", compress:true }); }
+let busy = false;
+async function makePdfs(indexes, separate){
+  if(busy) return;
+  if(!indexes.length){ $("#status").textContent = "Select at least one name."; return; }
+  if(!window.jspdf){ $("#status").textContent = "The PDF library has not loaded. Check your internet connection and reload the page."; return; }
+  busy = true; ["#dlSelected", "#dlEach", "#dlOne"].forEach(s => $(s).disabled = true);
+  try{
+    await loadAssets();
+    const cv = document.createElement("canvas"); cv.width = W; cv.height = H;
+    let pdf = separate ? null : newPdf();
+    for(let k = 0; k < indexes.length; k++){
+      const i = indexes[k];
+      $("#status").textContent = `Creating ${k + 1} of ${indexes.length}: ${person(names[i]).name}`;
+      await new Promise(r => setTimeout(r, separate ? 350 : 10));      // let the page repaint, and the browser accept each download
+      draw(cv, names[i], numberFor(i));
+      if(separate) pdf = newPdf(); else if(k) pdf.addPage("a4", "landscape");
+      pdf.addImage(cv.toDataURL("image/jpeg", 0.92), "JPEG", 0, 0, 297, 210);
+      if(separate) pdf.save(fileName(names[i]));
+    }
+    if(!separate) pdf.save(indexes.length === 1 ? fileName(names[indexes[0]]) : `${TYPES[type].file}s-${indexes.length}.pdf`);
+    $("#status").textContent = `Done: ${indexes.length} certificate${indexes.length > 1 ? "s" : ""} downloaded.`;
+  }catch(e){ $("#status").textContent = "Could not create the PDF: " + e.message; }
+  busy = false; ["#dlSelected", "#dlEach", "#dlOne"].forEach(s => $(s).disabled = false);
+}
+
+/* ===================== UI ===================== */
+function renderPeople(){
+  const box = $("#people"); box.innerHTML = "";
+  names.forEach((n, i) => {
+    const who = person(n);
+    const row = document.createElement("div"); row.className = "person" + (i === current ? " current" : "");
+    const cb = document.createElement("input"); cb.type = "checkbox"; cb.checked = selected.has(i); cb.setAttribute("aria-label", "Select " + who.name);
+    const label = document.createElement("span"); label.textContent = (i + 1) + ". " + who.name;
+    if(who.topic){ const t = document.createElement("small"); t.textContent = who.topic + (who.date ? " · " + who.date : ""); label.appendChild(t); }
+    cb.onclick = e => { e.stopPropagation(); cb.checked ? selected.add(i) : selected.delete(i); $("#count").textContent = selected.size; };
+    row.onclick = () => { current = i; renderPeople(); preview(); };
+    row.append(cb, label); box.appendChild(row);
+  });
+  $("#count").textContent = selected.size;
+}
+function setNames(list){ names = list; selected = new Set(names.map((_, i) => i)); current = 0; write("fc2:list:" + type, names); renderPeople(); preview(); }
+function bindText(){
+  OWN.concat(Object.keys(SHARED)).forEach(k => {
+    const el = $("#f_" + k); el.value = text[k];
+    el.oninput = () => {
+      text[k] = el.value;
+      if(OWN.includes(k)){ const own = read("fc2:text:" + type, {}); own[k] = el.value; write("fc2:text:" + type, own); }
+      else { shared[k] = el.value; write("fc2:shared", shared); }
+      preview();
+    };
+  });
+}
+function showType(){
+  document.querySelectorAll("[data-type]").forEach(b => b.setAttribute("aria-pressed", String(b.dataset.type === type)));
+  $("#listName").textContent = TYPES[type].label;
+  $("#namesLabel").textContent = type === "resource" ? "One per line:  name | designation | session topic | date" : "One name per line, spelled as it should print";
+  $("#editBox").hidden = true; $("#status").textContent = "";
+  renderPeople(); bindText(); preview();
+}
+function start(){
+  $("#login").hidden = true; $("#app").hidden = false;
+  showType();
+}
+document.querySelectorAll("[data-type]").forEach(b => b.onclick = () => { if(busy) return; useType(b.dataset.type); showType(); });
+$("#all").onclick = () => { selected = new Set(names.map((_, i) => i)); renderPeople(); };
+$("#none").onclick = () => { selected.clear(); renderPeople(); };
+$("#editBtn").onclick = () => { $("#editBox").hidden = !$("#editBox").hidden; $("#names").value = names.join("\n"); };
+$("#saveNames").onclick = () => { const list = $("#names").value.split("\n").map(s => s.trim()).filter(Boolean); if(!list.length){ $("#status").textContent = "The list is empty."; return; } setNames(list); $("#editBox").hidden = true; };
+$("#resetNames").onclick = () => { setNames(TYPES[type].list.slice()); $("#editBox").hidden = true; };
+$("#resetText").onclick = () => { shared = Object.assign({}, SHARED); write("fc2:shared", {}); write("fc2:text:" + type, {}); const own = {}; OWN.forEach(k => own[k] = TYPES[type][k]); text = Object.assign(own, shared); bindText(); preview(); };
+$("#dlSelected").onclick = () => makePdfs([...selected].sort((a, b) => a - b), false);
+$("#dlEach").onclick = () => makePdfs([...selected].sort((a, b) => a - b), true);
+$("#dlOne").onclick = () => makePdfs(names.length ? [current] : [], false);
+
+/* the key is checked by the Apps Script, so it never appears in this page */
+async function checkKey(key){
+  const r = await fetch(CONFIG.SCRIPT_URL, { method:"POST", headers:{ "Content-Type":"text/plain;charset=utf-8" }, body: JSON.stringify({ action:"adminLiveList", key }) });
+  return r.json();
+}
+$("#login").onsubmit = async e => {
+  e.preventDefault();
+  const key = $("#key").value; $("#loginErr").textContent = ""; $("#loginBtn").disabled = true;
+  let r; try{ r = await checkKey(key); }catch(err){ r = { error:"Could not reach the server. Check your internet connection." }; }
+  $("#loginBtn").disabled = false;
+  if(r.error){ $("#loginErr").textContent = r.error; return; }
+  try{ sessionStorage.setItem("fc:ok", "1"); }catch(err){}
+  start();
+};
+let signedIn = false; try{ signedIn = sessionStorage.getItem("fc:ok") === "1"; }catch(e){}
+if(signedIn) start();
+</script>
+</body>
+</html>
