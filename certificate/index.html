@@ -195,11 +195,18 @@ function line(c, str, y, size, font, color, maxW = 2080, x = W / 2){
   c.fillStyle = color; c.textAlign = "center"; c.textBaseline = "alphabetic"; c.fillText(str, x, y);
   return c.measureText(str).width;
 }
-/* wraps a long sentence onto as many centred lines as it needs */
+/* wraps a long sentence onto centred lines, breaking after commas where possible
+   so that names such as the department or college are not split in two */
 function paragraph(c, str, y, size, lh, color, maxW){
   c.font = `400 ${size}px ${SANS}`;
-  const words = str.split(/\s+/), lines = []; let cur = "";
-  words.forEach(w => { const t = cur ? cur + " " + w : w; if(c.measureText(t).width > maxW && cur){ lines.push(cur); cur = w; } else cur = t; });
+  const fits = t => c.measureText(t).width <= maxW;
+  const lines = []; let cur = "";
+  str.trim().split(/(?<=,)\s+/).forEach(part => {
+    if(cur && fits(cur + " " + part)){ cur += " " + part; return; }
+    if(cur && fits(part)){ lines.push(cur); cur = part; return; }
+    // a part longer than a whole line is wrapped word by word
+    part.split(/\s+/).forEach(w => { const t = cur ? cur + " " + w : w; if(!fits(t) && cur){ lines.push(cur); cur = w; } else cur = t; });
+  });
   if(cur) lines.push(cur);
   c.fillStyle = color; c.textAlign = "center";
   lines.forEach((l, i) => c.fillText(l, W / 2, y + i * lh));
@@ -238,7 +245,7 @@ function draw(canvas, entry, number){
     line(c, text.lead, 1030, 46, `400 # ${SANS}`, INK);
     line(c, text.title, 1130, 76, `700 # ${SANS}`, grad);
     const end = paragraph(c, text.org, 1213, 42, 60, INK, 1900);
-    line(c, text.dates, end + 64, 42, `400 # ${SANS}`, INK);
+    line(c, text.dates, end + 60,42, `400 # ${SANS}`, INK);
   }
   // signature lines (left blank to be signed)
   const signers = [[text.s1n, text.s1r], [text.s2n, text.s2r]].filter(s => s[0].trim() || s[1].trim());
